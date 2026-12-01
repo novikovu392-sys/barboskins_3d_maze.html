@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Барбоскины — настоящая 3D-игра</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#100b08;color:#fff0d0;font-family:Trebuchet MS,Arial,sans-serif}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;inset:0;pointer-events:none;padding:12px}
+.top{display:flex;justify-content:flex-end;align-items:flex-start;gap:10px}
+.panel{background:linear-gradient(145deg,#3b2818ed,#170f0beF);border:2px solid #d5aa60;border-radius:12px;padding:8px 12px;box-shadow:0 4px 15px #0009}
+.stats{display:flex;gap:15px;text-align:center;font-weight:900}.stats span{display:block;font-size:10px;color:#e8c783}.stats b{font-size:19px}
+#lifeBox{min-width:145px}#lifeBars{display:flex;gap:4px;margin-top:5px}.lifeSeg{height:10px;flex:1;border-radius:5px;background:linear-gradient(#a9ed76,#389b38);border:1px solid #d7ed9c;box-shadow:0 0 5px #71db54}.lifeSeg.off{background:#33231b;border-color:#73513b;box-shadow:none}
+#portraitPanel{position:absolute;top:12px;left:12px;width:120px;text-align:center;background:#3b2013eF;border:3px solid #d7a65a;border-radius:13px;padding:6px;box-shadow:0 4px 12px #0009}
+#portrait{height:72px;border-radius:7px;background:radial-gradient(circle at 50% 35%,#b86e39,#572b18 70%);display:grid;place-items:center;font-size:51px;text-shadow:0 3px 4px #160a05}
+#enemyName{display:none}
+#scoreChest{position:absolute;left:16px;bottom:112px;width:118px;text-align:center;filter:drop-shadow(0 5px 5px #0009)}
+#scoreLabel{display:none}
+#score{font-size:34px;font-weight:1000;color:white;text-shadow:2px 3px 0 #5c3718}
+#coin{font-size:21px;margin-bottom:-10px}
+#chest{height:48px;margin:0 auto;width:92px;position:relative;background:linear-gradient(90deg,#603018,#a66b30 18%,#75401e 80%,#472411);border:4px solid #d5aa60;border-radius:5px 5px 10px 10px;box-shadow:inset 0 0 0 3px #422311}
+#chest:before{content:"";position:absolute;left:-4px;right:-4px;top:-15px;height:20px;border:4px solid #d5aa60;border-radius:13px 13px 2px 2px;background:linear-gradient(#a76b30,#633719)}
+#chest:after{content:"✦";position:absolute;left:40px;top:8px;color:#f8d66c;font-size:17px}
+#weaponDock{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);width:min(720px,calc(100vw - 22px));height:105px;pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:12px;padding:22px 24px 12px;background:linear-gradient(180deg,#f5e9c9 0%,#d1b98d 35%,#80623e 39%,#392719 100%);border:4px solid #f3e8cf;border-radius:50px 50px 30px 30px;box-shadow:0 5px 0 #20150e, inset 0 0 0 3px #69533a}
+#weaponDock:before,#weaponDock:after{content:"";position:absolute;top:16px;width:65px;height:65px;background:#f4ead1;border:5px solid #39291d;border-radius:50%;z-index:-1}
+#weaponDock:before{left:-20px}#weaponDock:after{right:-20px}
+#weaponTitle{display:none}
+.weapon{width:clamp(72px,18vw,112px);height:63px;border:4px solid #493522;border-radius:50%;background:radial-gradient(ellipse,#fff5c8 0%,#d8c28c 65%,#766044 68%);color:#392617;font-size:30px;font-weight:900;box-shadow:inset 0 0 0 3px #f7e9bc;cursor:pointer;touch-action:manipulation}
+.weapon.active{background:radial-gradient(ellipse,#fff6a8,#e6bd52 65%,#8c5a23 68%);transform:translateY(-7px);box-shadow:0 5px 0 #392515,inset 0 0 0 3px #fff0a0}
+#attack{height:56px;width:62px;padding:0 13px;border:3px solid #ffe6a2;border-radius:16px;background:linear-gradient(#e96c3e,#8c241b);color:white;font-weight:1000;font-size:13px;box-shadow:0 4px 0 #41190f;cursor:pointer;touch-action:manipulation}
+#message{display:none}
+.hint{display:none}
+#overlay{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:18px;background:#100a08dc}
+.modal{max-width:520px;text-align:center;background:linear-gradient(145deg,#70441f,#321e13);border:3px solid #efcb79;border-radius:24px;padding:26px;box-shadow:0 18px 55px #000b}
+.modal h1{margin:0 0 8px;color:#ffe18a;font-size:clamp(25px,5vw,40px)}.modal p{line-height:1.5;color:#ffedc8}.modal button{font-size:18px;padding:13px 25px}
+button{font-family:inherit}.hidden{display:none!important}
+#mazePad{position:absolute;left:18px;bottom:125px;display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px;gap:5px;pointer-events:auto}
+#mazePad button{border:2px solid #d7bd8c;border-radius:13px;background:#392719c9;color:#fff0d0;font-size:22px;touch-action:none;cursor:pointer}
+#mazePad button:active{background:#5c3f2ad9;transform:scale(0.95)}
+#mazePad .up{grid-column:2}.left{grid-column:1;grid-row:2}.down{grid-column:2;grid-row:2}.right{grid-column:3;grid-row:2}
+@media(max-width:600px){#hud{padding:7px}.top{padding-left:120px}.stats{gap:7px;padding:7px}.stats b{font-size:16px}#lifeBox{min-width:105px}#portraitPanel{top:7px;left:7px;width:105px}#portrait{height:59px;font-size:43px}#enemyName{font-size:11px}#scoreChest{left:5px;bottom:100px;transform:scale(.82);transform-origin:left bottom}#weaponDock{bottom:7px;height:86px;padding:18px 14px 8px;gap:6px;border-radius:36px 36px 20px 20px}#weaponTitle{top:-21px;font-size:11px}.weapon{height:53px;width:clamp(53px,17vw,80px);font-size:24px}#attack{height:48px;padding:0 8px;font-size:11px}.hint{display:none}#message{top:auto;bottom:104px;font-size:12px}}
+</style></head><body>
+<canvas id="gl"></canvas>
+<div id="hud">
+ <div id="portraitPanel"><div id="portrait">👹</div></div>
+ <div class="top"><div class="panel stats"><div id="lifeBox"><div id="lifeBars"><i class="lifeSeg"></i><i class="lifeSeg"></i><i class="lifeSeg"></i><i class="lifeSeg"></i><i class="lifeSeg"></i></div></div></div></div>
+ <div id="scoreChest"><div id="score">00</div><div id="coin">🪙</div><div id="chest"></div></div>
+ <div id="message" class="hidden"></div>
+ <div id="mazePad">
+  <button class="up" data-move="forward">▲</button>
+  <button class="left" data-move="left">◀</button>
+  <button class="down" data-move="back">▼</button>
+  <button class="right" data-move="right">▶</button>
+ </div>
+ <div id="weaponDock">
+  <button class="weapon active" data-w="paw" aria-label="Лапа">🐾</button>
+  <button class="weapon" data-w="candy" aria-label="Леденец">🍭</button>
+  <button class="weapon" data-w="star" aria-label="Звезда">⭐</button>
+  <button id="attack" type="button" aria-label="Атаковать">⚔️</button>
+ </div>
+</div>
+<div id="overlay"><div class="modal" id="startModal"><h1>🐾</h1><button id="start" type="button">▶</button></div><div class="modal hidden" id="endModal"><h1 id="endTitle">🏆</h1><button id="again" type="button">↻</button></div></div>
+<script>
+(()=> {
+const canvas=document.getElementById('gl'),gl=canvas.getContext('webgl',{antialias:true});
+const $=id=>document.getElementById(id);
+if(!gl){$('startModal').innerHTML='<h1>WebGL недоступен</h1><p>В этом браузере отключено 3D-ускорение. Попробуй Chrome или включи аппаратное ускорение.</p>';return;}
+const vs=`attribute vec3 p; attribute vec3 n; uniform mat4 mvp; uniform mat4 model; varying vec3 N; varying vec3 P; void main(){vec4 w=model*vec4(p,1.);P=w.xyz;N=mat3(model)*n;gl_Position=mvp*vec4(p,1.);}`;
+const fs=`precision mediump float; varying vec3 N; varying vec3 P; uniform vec3 color; uniform vec3 lightPos; uniform vec3 eye; void main(){vec3 nn=normalize(N);vec3 L=normalize(lightPos-P);vec3 V=normalize(eye-P);float d=max(dot(nn,L),0.);float s=pow(max(dot(reflect(-L,nn),V),0.),22.)*.18;float amb=.34;gl_FragColor=vec4(color*(amb+d*.72)+vec3(s),1.);}`;
+function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(s);return s;}
+let prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw gl.getProgramInfoLog(prog);gl.useProgram(prog);
+const loc={p:gl.getAttribLocation(prog,'p'),n:gl.getAttribLocation(prog,'n'),mvp:gl.getUniformLocation(prog,'mvp'),model:gl.getUniformLocation(prog,'model'),color:gl.getUniformLocation(prog,'color'),light:gl.getUniformLocation(prog,'lightPos'),eye:gl.getUniformLocation(prog,'eye')};
+function matmul(a,b){let o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
+function ident(){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);}
+function translate(x,y,z){let m=ident();m[12]=x;m[13]=y;m[14]=z;return m;}
+function scale(x,y,z){let m=ident();m[0]=x;m[5]=y;m[10]=z;return m;}
+function rotY(a){let c=Math.cos(a),s=Math.sin(a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,0,0,0,1]);}
+function rotX(a){let c=Math.cos(a),s=Math.sin(a);return new Float32Array([1,0,0,0,0,c,s,0,0,-s,c,0,0,0,0,1]);}
+function perspective(f,asp,n,far){let t=1/Math.tan(f/2);return new Float32Array([t/asp,0,0,0,0,t,0,0,0,0,(far+n)/(n-far),-1,0,0,2*far*n/(n-far),0]);}
+function look(eye,center,up){let z=norm(sub(eye,center)),x=norm(cross(up,z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]);}
+function sub(a,b){return a.map((v,i)=>v-b[i]);}function dot(a,b){return a.reduce((s,v,i)=>s+v*b[i],0);}function cross(a,b){return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];}function norm(a){let l=Math.hypot(...a)||1;return a.map(v=>v/l);}
+function mesh(positions,normals,indices){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(positions),gl.STATIC_DRAW);let nb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(normals),gl.STATIC_DRAW);let ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);return {b,nb,ib,count:indices.length};}
+function cube(){let p=[],n=[],ix=[];let faces=[[[0,0,1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],[[0,0,-1],[1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]],[[1,0,0],[1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1]],[[-1,0,0],[-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]],[[0,1,0],[-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]],[[0,-1,0],[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]]];faces.forEach(f=>{let base=p.length/3;for(let i=1;i<5;i++){p.push(f[i][0],f[i][1],f[i][2]);n.push(...f[0]);}ix.push(base,base+1,base+2,base,base+2,base+3);});return mesh(p,n,ix);}
+function sphere(rows=12,cols=16){let p=[],n=[],ix=[];for(let y=0;y<=rows;y++){let v=y/rows*Math.PI;for(let x=0;x<=cols;x++){let u=x/cols*Math.PI*2;let nx=-Math.cos(u)*Math.sin(v),ny=Math.cos(v),nz=Math.sin(u)*Math.sin(v);p.push(nx,ny,nz);n.push(nx,ny,nz);}}for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){let a=y*(cols+1)+x,b=a+cols+1;ix.push(a,b,a+1,b,b+1,a+1);}return mesh(p,n,ix);}
+function cylinder(segments=12){let p=[],n=[],ix=[];for(let y=0;y<2;y++)for(let i=0;i<=segments;i++){let a=i/segments*Math.PI*2,x=Math.cos(a),z=Math.sin(a);p.push(x,y-.5,z);n.push(x,0,z);}for(let i=0;i<segments;i++){let a=i,b=i+segments+1;ix.push(a,b,a+1,a+1,b,b+1);}return mesh(p,n,ix);}
+const C=cube(),S=sphere(),CY=cylinder();
+const objects=[];
+function add(m,mat,pos,sc,rot){objects.push({m,mat,pos,sc,rot:rot||[0,0,0]});}
+function drawObj(o,vp){let model=matmul(translate(...o.pos),matmul(rotY(o.rot[1]||0),matmul(rotX(o.rot[0]||0),scale(...o.sc))));gl.uniformMatrix4fv(loc.model,false,model);gl.uniformMatrix4fv(loc.mvp,false,matmul(vp,model));gl.uniform3fv(loc.color,o.mat);gl.bindBuffer(gl.ARRAY_BUFFER,o.m.b);gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,o.m.nb);gl.enableVertexAttribArray(loc.n);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,o.m.ib);gl.drawElements(gl.TRIANGLES,o.m.count,gl.UNSIGNED_SHORT,0);}
+const mats={brick:[.43,.25,.10],brick2:[.55,.34,.15],floor:[.29,.17,.08],gold:[.68,.43,.16],dark:[.12,.075,.04],torch:[1,.34,.035],fur:[[.58,.29,.15],[.72,.49,.31],[.075,.09,.11],[.39,.43,.45],[.22,.47,.48]],belly:[.8,.62,.4],white:[.95,.89,.73],black:[.055,.035,.025],red:[.75,.08,.11],blue:[.15,.75,.86]};
+const maze=[
+"#########",
+"#...#...#",
+"#.#.#.#.#",
+"#.#...#.#",
+"#.###.#.#",
+"#.....#.#",
+"###.###.#",
+"#.......#",
+"#########"
+];
+const CELL=2.8;
+let px=-3*CELL, pz=-3*CELL, yaw=Math.PI/2, mode='fight', stepsAfterWin=0, enemyX=px, enemyZ=pz, enemyYaw=yaw;
+function walkable(x,z){
+ const gx=Math.round(x/CELL)+4, gz=Math.round(z/CELL)+4;
+ return gz>=0&&gz<maze.length&&gx>=0&&gx<maze[0].length&&maze[gz][gx]==='.';
+}
+function resetObjects(){
+ objects.length=0;
+ for(let rz=0;rz<maze.length;rz++)for(let cx=0;cx<maze[rz].length;cx++){
+  const x=(cx-4)*CELL,z=(rz-4)*CELL;
+  if(maze[rz][cx]==='.'){
+   add(C,mats.floor,[x,-.22,z],[CELL/2,.12,CELL/2]);
+   add(C,mats.gold,[x,-.145,z],[CELL/2,.018,.018]);
+   add(C,mats.gold,[x,-.145,z],[.018,.018,CELL/2]);
+  }else{
+   add(C,mats.brick,[x,1.45,z],[CELL/2,1.55,CELL/2]);
+   add(C,mats.brick2,[x,3.02,z],[CELL/2,0.08,CELL/2]);
+   const sides=[{dx:0,dz:-1,axis:'x',face:z-CELL/2-.012},{dx:0,dz:1,axis:'x',face:z+CELL/2+.012},{dx:-1,dz:0,axis:'z',face:x-CELL/2-.012},{dx:1,dz:0,axis:'z',face:x+CELL/2+.012}];
+   sides.forEach(side=>{
+    const ax=cx+side.dx,az=rz+side.dz;
+    if(az<0||az>=maze.length||ax<0||ax>=maze[0].length||maze[az][ax]!==' .'.trim())return;
+    for(let row=0;row<5;row++)for(let col=0;col<2;col++){
+     const offset=(col-.5)*1.32+(row%2)*.32;
+     const yy=.38+row*.55;
+     const material=(row+col)%3===0?[.61,.39,.18]:[.51,.31,.13];
+     if(side.axis==='x')add(C,material,[x+offset,yy,side.face],[.62,.23,.055]);
+     else add(C,material,[side.face,yy,z+offset],[.055,.23,.62]);
+    }
+   });
+  }
+ }
+ for(let rz=1;rz<8;rz+=2)for(let cx=1;cx<8;cx+=2)if(maze[rz][cx]==='.'){
+  let x=(cx-4)*CELL,z=(rz-4)*CELL;
+  add(CY,mats.gold,[x+1.12,2.1,z],[.09,.35,.09]);
+  add(S,mats.torch,[x+1.12,2.55,z],[.16,.27,.16]);
+  // Металлический кронштейн и детализированная чаша факела
+  add(C,[.25,.25,.27],[x+1.12,2.1,z-0.18],[.035,.035,.18]);
+  add(C,[.35,.35,.37],[x+1.12,2.35,z],[.12,.08,.12]);
+ }
+}
+function buildMonster(){
+ const originalAdd=add;
+ const sn=Math.sin(enemyYaw), cs=Math.cos(enemyYaw);
+ add=(m,mat,pos,sc,rot)=>{
+  const lx=pos[0], lz=pos[2]+4.2;
+  const wx=enemyX+lx*cs+lz*sn;
+  const wz=enemyZ-lx*sn-lz*cs;
+  originalAdd(m,mat,[wx,pos[1],wz],sc,[rot?.[0]||0,(rot?.[1]||0)+enemyYaw,rot?.[2]||0]);
+ };
+ const f=mats.fur[stage],body=stage===1?[.72,.49,.31]:f;
+ add(S,body,[0,1.55,-4.2],[stage===4?.95:.76,stage===4?1.02:.82,.65]);
+ add(S,stage===2?[.82,.81,.76]:mats.belly,[0,1.28,-3.62],[.54,.57,.22]);
+ for(let s of [-1,1]){
+  add(S,f,[s*.39,2.26,-4.1],[.22,.43,.22],[0,0,s*.25]);
+  add(S,mats.white,[s*.27,1.77,-3.57],[.12,.15,.07]);
+  add(S,stage===2?mats.red:mats.black,[s*.27,1.77,-3.49],[.055,.09,.04]);
+  add(CY,f,[s*.49,.66,-4.1],[.14,.55,.14],[0,0,s*.12]);
+  if(stage!==1)add(CY,f,[s*.75,2.05,-4.1],[.15,.68,.15],[0,0,s*.65]);
+ }
+ add(S,mats.black,[0,1.12,-3.52],[.39,.23,.09]);
+ for(let i=-2;i<=2;i++)add(C,mats.white,[i*.13,1.01,-3.43],[.075,.22,.07],[0,0,i*.05]);
+ if(stage===0)add(CY,[.25,.13,.06],[1.02,2.85,-4.05],[.09,.72,.09],[0,0,-.35]);
+ if(stage===1){for(let i=0;i<4;i++){let a=i*Math.PI/2;add(CY,f,[Math.cos(a)*.95,1.35,-4.2+Math.sin(a)*.55],[.09,.92,.09],[0,0,a]);}}
+ if(stage===2){for(let i=0;i<3;i++)add(S,mats.blue,[(i-1)*.43,2.75,-4.1],[.11,.11,.11]);}
+ if(stage===3){for(let s of [-1,1])add(S,[.7,.3,.38],[s*.52,2.02,-4.1],[.24,.3,.13]);}
+ if(stage===4)add(C,mats.gold,[0,.57,-3.9],[.8,.45,.16]);
+ for(let s of [-1,1]){
+   add(S,stage===2?[.07,.08,.09]:body,[s*.62,2.52,-4.18],[.24,.42,.16],[0,0,-s*.28]);
+   add(S,[.88,.35,.32],[s*.43,1.42,-3.49],[.19,.12,.055]);
+   add(C,stage===2?[.1,.1,.12]:[.22,.11,.06],[s*.27,1.98,-3.49],[.19,.055,.045],[0,0,-s*.16]);
+ }
+ add(S,[.2,.045,.04],[0,1.48,-3.48],[.12,.07,.045]);
+ if(stage===0){
+   add(C,[.08,.38,.22],[0,1.42,-3.9],[.92,.28,.22]);
+   add(CY,[.16,.09,.045],[-.83,2.25,-3.95],[.10,.72,.10],[0,0,-.55]);
+ }
+ if(stage===2){
+   add(C,[.62,.47,.23],[0,.88,-3.72],[.64,.52,.13]);
+   for(let j=0;j<3;j++)add(S,[.3,.75,.9],[(j-1)*.25,2.94,-4.15],[.10,.10,.10]);
+ }
+ if(stage===4){
+   add(C,[.55,.55,.57],[0,.72,-3.63],[1.05,.25,.16]);
+   add(S,[.1,.75,.8],[0,2.75,-4.1],[.28,.25,.18]);
+ }
+ for(let side of [-1,1]){
+   add(S,[.94,.72,.28],[side*.27,1.82,-3.485],[.072,.095,.035]);
+   add(S,[.025,.018,.012],[side*.27,1.82,-3.445],[.027,.058,.018]);
+   add(S,mats.white,[side*.29,1.86,-3.425],[.018,.022,.012]);
+   add(S,stage===2?[.35,.08,.12]:[.32,.16,.12],[side*.42,1.39,-3.50],[.17,.105,.05]);
+   add(CY,[.16,.11,.08],[side*.70,2.51,-4.02],[.065,.24,.065],[0,0,-side*.22]);
+   for(let k=0;k<3;k++)add(CY,[.17,.12,.08],[side*(.48+k*.08),1.48-k*.10,-3.48],[.018,.30,.018],[0,0,side*(.92+k*.12)]);
+ }
+ add(S,stage===2?[.16,.035,.045]:[.12,.055,.035],[0,1.55,-3.405],[.13,.085,.045]);
+ if(stage===0){
+   for(let k=0;k<5;k++)add(S,[.12,.42,.25],[(k-2)*.22,1.34,-3.82],[.14,.20,.16]);
+   add(C,[.32,.19,.08],[0,.93,-3.54],[.72,.09,.07]);
+   for(let k=0;k<4;k++)add(S,[.82,.72,.48],[-.82+k*.12,2.35,-3.95],[.065,.07,.07]);
+ }
+ if(stage===1){
+   for(let side of [-1,1])for(let k=0;k<2;k++){
+     add(S,[.18,.08,.27],[side*(.88+k*.22),1.22+k*.42,-4.18],[.14,.14,.14]);
+     add(CY,[.11,.07,.17],[side*(1.02+k*.25),.95+k*.38,-4.15],[.07,.65,.07],[0,0,side*.8]);
+   }
+   add(S,[.3,.12,.42],[0,2.48,-4.45],[.32,.18,.12]);
+   for(let k=0;k<4;k++)add(S,[.85,.65,.25],[(k-1.5)*.16,2.48,-4.32],[.045,.045,.025]);
+ }
+ if(stage===2){
+   for(let k=0;k<5;k++){
+    add(CY,[.12,.38,.72],[(k-2)*.24,2.55,-4.1],[.055,.42,.055],[0,0,(k-2)*.12]);
+    add(S,[.92,.68,.28],[(k-2)*.24,2.78,-4.1],[.09,.12,.08]);
+   }
+   add(S,[.95,.68,.15],[0,1.05,-3.52],[.20,.22,.07]);
+   for(let k=0;k<6;k++)add(S,[.2,.72,.8],[(k-2.5)*.18,1.24,-3.51],[.045,.045,.04]);
+ }
+ if(stage===3){
+   for(let side of [-1,1]){
+    add(S,[.9,.35,.52],[side*.58,2.42,-4.12],[.25,.36,.13]);
+    add(S,[.95,.56,.67],[side*.58,2.42,-3.98],[.15,.25,.045]);
+    add(C,[.95,.9,.72],[side*.075,1.0,-3.42],[.07,.16,.045]);
+   }
+   add(CY,[.42,.3,.22],[0,.62,-4.8],[.035,1.15,.035],[Math.PI/2,0,0]);
+   for(let k=0;k<5;k++)add(S,[.72,.46,.32],[(k-2)*.12,2.72,-4.1],[.07,.09,.07]);
+ }
+ if(stage===4){
+   for(let side of [-1,1]){
+    add(S,[.48,.5,.53],[side*.78,1.75,-4.1],[.32,.27,.25]);
+    for(let k=0;k<3;k++)add(S,[.82,.72,.45],[side*(.68+k*.10),1.78+k*.10,-3.84],[.045,.045,.04]);
+   }
+   add(C,[.68,.65,.58],[0,1.22,-3.52],[.62,.12,.07]);
+   add(S,[.9,.08,.06],[0,.73,-3.43],[.16,.12,.06]);
+ }
+ add=originalAdd;
+}
+let stage=0,score=0,lives=3,hp=3,weapon='paw',playing=false,attackT=0,enemyRot=0;
+const names=['Леший-острозуб','Паучиха-чародейка','Шаманка','Мышиный проказник','Тролль'];
+function updateHud(){
+ $('score').textContent=String(score).padStart(2,'0');
+ const faces=['👹','🕷️','🐈‍⬛','🐭','🧌'];
+ $('portrait').textContent=faces[Math.min(stage,4)];
+ document.querySelectorAll('.lifeSeg').forEach((el,i)=>el.classList.toggle('off',i>=Math.max(0,Math.ceil(lives*5/3))));
+}
+function select(w){weapon=w;document.querySelectorAll('.weapon').forEach(b=>b.classList.toggle('active',b.dataset.w===w));}
+function finish(win){$('endTitle').textContent=win?'🏆':'💔';$('endModal').classList.remove('hidden');$('overlay').style.display='grid';}
+function placeNextEnemy(){
+ enemyX=px+Math.sin(yaw)*CELL*1.35;
+ enemyZ=pz-Math.cos(yaw)*CELL*1.35;
+ enemyYaw=yaw;
+ hp=3+stage;
+ mode='fight';
+ resetObjects();
+ buildMonster();
+ updateHud();
+}
+function reset(){
+ stage=0;score=0;lives=3;hp=3;playing=true;attackT=0;
+ px=-3*CELL;pz=-3*CELL;yaw=Math.PI/2;stepsAfterWin=0;mode='fight';
+ resetObjects();placeNextEnemy();select('paw');updateHud();
+ $('overlay').style.display='none';
+}
+function attack(){
+ if(!playing||mode!=='fight')return;
+ let dmg={paw:1,candy:2,star:3}[weapon];
+ hp-=dmg;score+=dmg*5;attackT=.35;
+ if(hp<=0){
+  score+=20+stage*10;
+  if(stage===4){playing=false;updateHud();setTimeout(()=>finish(true),350);return;}
+  stage++;stepsAfterWin=0;mode='explore';
+  resetObjects();updateHud();
+ }else if(Math.random()<.18){
+  lives--;if(lives<=0){playing=false;updateHud();setTimeout(()=>finish(false),350);return;}
+ }
+ updateHud();
+}
+function movePlayer(forward,strafe){
+ if(!playing||mode!=='explore')return;
+ const nx=px+Math.sin(yaw)*forward+Math.cos(yaw)*strafe;
+ const nz=pz-Math.cos(yaw)*forward+Math.sin(yaw)*strafe;
+ if(walkable(nx,nz)){
+  px=nx;pz=nz;
+  if(Math.hypot(nx-(Math.round(nx/CELL)*CELL),nz-(Math.round(nz/CELL)*CELL))<.32){
+   stepsAfterWin++;
+   if(stepsAfterWin>=6){placeNextEnemy();}
+  }
+ }
+}
+function turn(v){if(playing)yaw+=v;}
+
+// Удержание кнопок
+let holdStates = { forward: false, back: false, left: false, right: false };
+document.querySelectorAll('#mazePad button').forEach(b=>{
+ const m=b.dataset.move;
+ if(!m)return;
+ ['mousedown','touchstart'].forEach(ev=>b.addEventListener(ev,e=>{e.preventDefault();holdStates[m]=true;}));
+ ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev=>b.addEventListener(ev,e=>{e.preventDefault();holdStates[m]=false;}));
+});
+
+document.querySelectorAll('.weapon').forEach(b=>b.onclick=()=>select(b.dataset.w));$('attack').onclick=attack;$('start').onclick=reset;$('again').onclick=()=>{$('endModal').classList.add('hidden');reset();};
+document.addEventListener('keydown',e=>{
+ if(e.key==='1')select('paw');if(e.key==='2')select('candy');if(e.key==='3')select('star');
+ if(e.code==='Space'){e.preventDefault();attack();}
+ if(e.key==='ArrowUp'||e.key.toLowerCase()==='w')movePlayer(.22,0);
+ if(e.key==='ArrowDown'||e.key.toLowerCase()==='s')movePlayer(-.22,0);
+ if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a')turn(-.12);
+ if(e.key==='ArrowRight'||e.key.toLowerCase()==='d')turn(.12);
+});
+resetObjects();buildMonster();updateHud();
+let last=0;
+function resize(){let d=Math.min(devicePixelRatio||1,2);canvas.width=Math.floor(innerWidth*d);canvas.height=Math.floor(innerHeight*d);gl.viewport(0,0,canvas.width,canvas.height);}addEventListener('resize',resize);resize();
+
+function render(now){
+ let t=now*.001;
+ if(playing){
+  if(holdStates.forward)movePlayer(.08,0);
+  if(holdStates.back)movePlayer(-.08,0);
+  if(holdStates.left)turn(-.04);
+  if(holdStates.right)turn(.04);
+  holdTurn();
+}
+ gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.clearColor(.07,.045,.025,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog);
+ const eye=[px,1.72,pz], target=[px+Math.sin(yaw)*4,1.55,pz-Math.cos(yaw)*4];
+ const view=look(eye,target,[0,1,0]),proj=perspective(Math.PI/3,canvas.width/canvas.height,.1,80),vp=matmul(proj,view);
+ gl.uniform3fv(loc.light,[px-2,5,pz-3]);gl.uniform3fv(loc.eye,eye);
+ objects.forEach((o,i)=>{let copy=o;if(mode==='fight' && i>=objects.length-45 && playing){copy={...o,pos:[o.pos[0],o.pos[1]+Math.sin(t*2.5)*.045,o.pos[2]],rot:[o.rot[0],Math.sin(t)*.12,o.rot[2]]};}drawObj(copy,vp);});
+ if(attackT>0){attackT-=.018;}
+ requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+})();
+</script></body></html>
